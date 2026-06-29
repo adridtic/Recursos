@@ -1,0 +1,242 @@
+══════════════════════════════════════════════════════════════════
+MEDIDAS DAX — Sistema de Alertas Tempranas
+IE Ángela Restrepo Moreno · Grupo 01 · UCC · Junio 2026
+══════════════════════════════════════════════════════════════════
+
+INSTRUCCIONES:
+En Power BI Desktop → pestaña "Modelado" → "Nueva medida"
+Copia y pega cada fórmula DAX tal cual aparece abajo.
+La tabla principal se llama: dataset_limpio_Grupo01
+
+══════════════════════════════════════════════════════════════════
+1. COLUMNAS CALCULADAS (Modelado → Nueva columna)
+══════════════════════════════════════════════════════════════════
+
+Nivel de Riesgo =
+IF(
+    dataset_limpio_Grupo01[score_riesgo] >= 0.65, "Alto",
+    IF(
+        dataset_limpio_Grupo01[score_riesgo] >= 0.40, "Medio",
+        "Bajo"
+    )
+)
+
+Accion Recomendada =
+IF(
+    dataset_limpio_Grupo01[score_riesgo] >= 0.65,
+    "Contacto familiar en ≤ 72 h",
+    IF(
+        dataset_limpio_Grupo01[score_riesgo] >= 0.40,
+        "Monitoreo bisemanal",
+        "Sin alerta activa"
+    )
+)
+
+Ausentismo Critico =
+IF(dataset_limpio_Grupo01[pct_inasistencias] >= 20, "Crítico", "Normal")
+
+Internet Label =
+IF(dataset_limpio_Grupo01[acceso_internet] = 1, "Con internet", "Sin internet")
+
+PAE Label =
+IF(dataset_limpio_Grupo01[beneficiario_pae] = 1, "Beneficiario PAE", "No beneficiario")
+
+Repitente Label =
+IF(dataset_limpio_Grupo01[repitente] = 1, "Sí", "No")
+
+Nivel Academico Label =
+SWITCH(
+    dataset_limpio_Grupo01[nivel_academico],
+    1, "Bajo",
+    2, "Básico",
+    3, "Alto",
+    4, "Superior",
+    "N/A"
+)
+
+Orden Nivel Riesgo =
+IF(dataset_limpio_Grupo01[score_riesgo] >= 0.65, 1,
+    IF(dataset_limpio_Grupo01[score_riesgo] >= 0.40, 2, 3))
+
+Color Score =
+IF(
+    dataset_limpio_Grupo01[score_riesgo] >= 0.65, "#DC2626",
+    IF(dataset_limpio_Grupo01[score_riesgo] >= 0.40, "#D97706", "#15803D")
+)
+
+══════════════════════════════════════════════════════════════════
+2. MEDIDAS (Modelado → Nueva medida)
+══════════════════════════════════════════════════════════════════
+
+-- ── KPIs PRINCIPALES ────────────────────────────────────────────
+
+Total Estudiantes =
+COUNTROWS(dataset_limpio_Grupo01)
+
+En Riesgo =
+CALCULATE(
+    COUNTROWS(dataset_limpio_Grupo01),
+    dataset_limpio_Grupo01[etiqueta_riesgo] = 1
+)
+
+Pct En Riesgo =
+DIVIDE([En Riesgo], [Total Estudiantes], 0)
+
+Alto Riesgo =
+CALCULATE(
+    COUNTROWS(dataset_limpio_Grupo01),
+    dataset_limpio_Grupo01[score_riesgo] >= 0.65
+)
+
+Pct Alto Riesgo =
+DIVIDE([Alto Riesgo], [Total Estudiantes], 0)
+
+Medio Riesgo =
+CALCULATE(
+    COUNTROWS(dataset_limpio_Grupo01),
+    dataset_limpio_Grupo01[score_riesgo] >= 0.40,
+    dataset_limpio_Grupo01[score_riesgo] < 0.65
+)
+
+Bajo Riesgo =
+CALCULATE(
+    COUNTROWS(dataset_limpio_Grupo01),
+    dataset_limpio_Grupo01[score_riesgo] < 0.40
+)
+
+Ausentismo Critico Count =
+CALCULATE(
+    COUNTROWS(dataset_limpio_Grupo01),
+    dataset_limpio_Grupo01[pct_inasistencias] >= 20
+)
+
+Pct Ausentismo Critico =
+DIVIDE([Ausentismo Critico Count], [Total Estudiantes], 0)
+
+-- ── PROMEDIOS ────────────────────────────────────────────────────
+
+Score Promedio =
+AVERAGE(dataset_limpio_Grupo01[score_riesgo])
+
+Score Promedio Alto =
+CALCULATE(
+    AVERAGE(dataset_limpio_Grupo01[score_riesgo]),
+    dataset_limpio_Grupo01[score_riesgo] >= 0.65
+)
+
+Promedio Academico General =
+AVERAGE(dataset_limpio_Grupo01[promedio_academico])
+
+Promedio Academico Riesgo =
+CALCULATE(
+    AVERAGE(dataset_limpio_Grupo01[promedio_academico]),
+    dataset_limpio_Grupo01[etiqueta_riesgo] = 1
+)
+
+Promedio Academico Sin Riesgo =
+CALCULATE(
+    AVERAGE(dataset_limpio_Grupo01[promedio_academico]),
+    dataset_limpio_Grupo01[etiqueta_riesgo] = 0
+)
+
+Pct Inasistencias Promedio =
+AVERAGE(dataset_limpio_Grupo01[pct_inasistencias])
+
+Media Casos Orientacion =
+AVERAGE(dataset_limpio_Grupo01[casos_orientacion])
+
+-- ── TASAS DE RIESGO POR SUBGRUPO ────────────────────────────────
+
+Tasa Riesgo % =
+DIVIDE(
+    CALCULATE(COUNTROWS(dataset_limpio_Grupo01), dataset_limpio_Grupo01[etiqueta_riesgo] = 1),
+    COUNTROWS(dataset_limpio_Grupo01),
+    0
+)
+
+Riesgo Sin Internet =
+CALCULATE(
+    [Tasa Riesgo %],
+    dataset_limpio_Grupo01[acceso_internet] = 0
+)
+
+Riesgo Con Internet =
+CALCULATE(
+    [Tasa Riesgo %],
+    dataset_limpio_Grupo01[acceso_internet] = 1
+)
+
+Riesgo Estrato 1 =
+CALCULATE(
+    [Tasa Riesgo %],
+    dataset_limpio_Grupo01[estrato] = 1
+)
+
+Riesgo Estrato 2 =
+CALCULATE(
+    [Tasa Riesgo %],
+    dataset_limpio_Grupo01[estrato] = 2
+)
+
+-- ── MEDIDAS PARA TARJETAS KPI CON FORMATO ───────────────────────
+
+KPI Total Label =
+FORMAT([Total Estudiantes], "0") & " estudiantes"
+
+KPI Riesgo Label =
+FORMAT([En Riesgo], "0") & " (" & FORMAT([Pct En Riesgo], "0.0%") & ")"
+
+KPI Alto Label =
+FORMAT([Alto Riesgo], "0") & " (" & FORMAT([Pct Alto Riesgo], "0.0%") & ")"
+
+KPI Ausentismo Label =
+FORMAT([Ausentismo Critico Count], "0") & " (" & FORMAT([Pct Ausentismo Critico], "0.0%") & ")"
+
+══════════════════════════════════════════════════════════════════
+3. ESTRUCTURA DE PÁGINAS SUGERIDA
+══════════════════════════════════════════════════════════════════
+
+PÁGINA 1 — Resumen Ejecutivo
+  • 4 Tarjetas KPI: Total Estudiantes | En Riesgo | Alto Riesgo | Ausentismo Crítico
+  • Gráfico de barras: Tasa Riesgo % por Grado (eje X: grado, eje Y: Tasa Riesgo %)
+  • Gráfico de dona: Distribución por Nivel de Riesgo (columna: Nivel de Riesgo)
+  • Slicers: Grado | Grupo | Nivel de Riesgo
+
+PÁGINA 2 — Factores de Riesgo
+  • Tabla matriz: Grado (filas) × Grupo (columnas) → Valor: Tasa Riesgo %
+  • Barras horizontales: Tasa Riesgo % por Estrato
+  • Barras agrupadas: Riesgo Sin Internet vs Con Internet (columna Internet Label)
+  • Barras: Tasa Riesgo % por composicion_hogar
+
+PÁGINA 3 — Lista de Alertas
+  • Tabla detallada: codigo_simat | grado | grupo | pct_inasistencias |
+    promedio_academico | score_riesgo | Nivel de Riesgo | Accion Recomendada
+  • Ordenar por: score_riesgo descendente
+  • Formato condicional en score_riesgo:
+      ≥ 0.65 → Fondo rojo (#FEE2E2) · Texto (#DC2626)
+      0.40–0.64 → Fondo naranja (#FEF3C7) · Texto (#D97706)
+      < 0.40 → Fondo verde (#DCFCE7) · Texto (#15803D)
+  • Slicers: Grado | Nivel de Riesgo
+
+PÁGINA 4 — Análisis Académico
+  • Dispersión: pct_inasistencias (eje X) vs promedio_academico (eje Y)
+    Leyenda: etiqueta_riesgo | Tamaño: score_riesgo
+  • Barras: Promedio académico por grado
+  • Tarjetas: Promedio Académico Riesgo | Promedio Académico Sin Riesgo
+  • Línea de referencia vertical en X = 20 (umbral crítico)
+
+══════════════════════════════════════════════════════════════════
+4. COLORES DE FORMATO CONDICIONAL
+══════════════════════════════════════════════════════════════════
+
+ALTO RIESGO  → Fondo: #FEE2E2  · Texto: #DC2626 · Ícono: ⚠
+MEDIO RIESGO → Fondo: #FEF3C7  · Texto: #D97706 · Ícono: 📋
+BAJO RIESGO  → Fondo: #DCFCE7  · Texto: #15803D · Ícono: ✓
+
+ENCABEZADOS DE TABLA → Fondo: #1B3A6B · Texto: #FFFFFF
+FONDO DE PÁGINA      → #F1F5F9
+TARJETAS KPI         → Fondo: #FFFFFF · Borde izquierdo: color del indicador
+
+══════════════════════════════════════════════════════════════════
+Grupo 01 · Analítica de Datos · MGTI · UCC Bucaramanga · Junio 2026
+══════════════════════════════════════════════════════════════════
